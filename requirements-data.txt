@@ -1,0 +1,7 @@
+numpy>=1.26
+pandas>=2.2
+yfinance>=0.2.66
+pyarrow>=17
+tzdata>=2024.1
+thetadata>=1.0.9
+python-dotenv>=1

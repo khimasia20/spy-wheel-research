@@ -1,0 +1,33 @@
+# The working directory is shared with unrelated projects. Only include
+# research sources, documentation and tests at the top level.
+/*
+!/.gitignore
+!/README.md
+!/*.py
+!/requirements-data.txt
+!/start_theta_terminal.ps1
+!/tests/
+!/docs/
+!/src/
+!/.github/
+
+node_modules/
+.next/
+out/
+__pycache__/
+*.pyc
+.venv/
+data/
+.env
+.env.*
+*.pem
+*.key
+*.parquet
+*.csv
+*.csv.gz
+*.xlsx
+*.log
+.pytest_cache/
+sp500_indicator_results.csv
+sp500_indicator_test.csv
+sp500_move_test.csv
