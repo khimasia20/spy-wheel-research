@@ -22,10 +22,23 @@ python -m pip install -r requirements-data.txt
 python spy_wheel.py --help
 ```
 
-## Run a comparison
+## Run the included sample
 
-The following commands require local inputs. The Git repository intentionally
-excludes market data, credentials, vendor software and generated results.
+The [sample and source notes](sample/README.md) cover 1,003 trading sessions
+from December 15, 2021 through December 12, 2025. Run from the sample
+directory so the relative input and output paths stay separate from local
+research data. No API key is needed for this example.
+
+```powershell
+Push-Location sample
+python ../spy_wheel.py --rule distance --min-otm-pct 4
+Pop-Location
+```
+
+## Run with local data
+
+The following commands run from the repository root. The full five-year
+vendor extracts, credentials, vendor software and results stay local.
 
 | File | Contents |
 | --- | --- |

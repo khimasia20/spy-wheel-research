@@ -10,6 +10,7 @@
 !/docs/
 !/src/
 !/.github/
+!/sample/
 
 node_modules/
 .next/
@@ -31,3 +32,14 @@ data/
 sp500_indicator_results.csv
 sp500_indicator_test.csv
 sp500_move_test.csv
+
+# Only the verified public sample may be tracked. Ignore backtest outputs.
+!/sample/data/
+/sample/data/*
+!/sample/data/options/
+!/sample/data/spy/
+/sample/data/options/*
+/sample/data/spy/*
+!/sample/data/options/spy_mon_fri_eod.parquet
+!/sample/data/spy/spy_options_sessions.parquet
+!/sample/data/spy/effr.parquet
