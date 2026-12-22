@@ -1,0 +1,4 @@
+-r requirements-data.txt
+torch>=2.6,<3
+scipy>=1.17,<2
+xgboost>=3,<4

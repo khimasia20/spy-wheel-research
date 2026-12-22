@@ -17,9 +17,9 @@ MULTIPLIER = 100
 WHEELS = {0: "Monday", 4: "Friday"}
 
 
-def funding(dates, margin_bps):
+def funding(dates, margin_bps, rate_file=None):
     """Realized overnight interest from each previous close through today's open."""
-    raw = pd.read_parquet(SPY / "effr.parquet")
+    raw = pd.read_parquet(rate_file or SPY / "effr.parquet")
     raw.index = pd.to_datetime(raw["effectiveDate"])
     calendar = pd.date_range(dates[0], dates[-1])
     rates = raw["percentRate"].sort_index().reindex(calendar, method="ffill") / 100
@@ -121,17 +121,20 @@ def choose(chain, day, weekday, spot, basis, target, cash, shares, fee, min_otm=
 
 
 def run_wheel(prices, chains, weekday, initial, target, fee, rates, borrowing,
-              min_otm=0.04, realized_only=False, rule="distance", known_rates=None):
+              min_otm=0.04, realized_only=False, rule="distance", known_rates=None,
+              select_trade=None, mark_trade=None):
     cash = previous = initial
     shares = 0
     basis = contract = None
     started = False
     skip_through = None
     daily, events = [], []
-    for day, row in prices.iterrows():
-        spot = round(row["Close"], 2)
-        interest = cash * (rates.at[day] if cash >= 0 else borrowing.at[day])
-        dividend = shares * row["Dividends"]
+    sessions = prices[["Close", "Dividends"]].itertuples(name=None)
+    for (day, close, distribution), lend, borrow in zip(
+            sessions, rates.loc[prices.index], borrowing.loc[prices.index], strict=True):
+        spot = round(close, 2)
+        interest = cash * (lend if cash >= 0 else borrow)
+        dividend = shares * distribution
         cash += interest + dividend
         premium = costs = settled_premium = 0.0
         if contract and day == contract["expiration"]:
@@ -155,9 +158,12 @@ def run_wheel(prices, chains, weekday, initial, target, fee, rates, borrowing,
         elif (contract is None and (started or day.weekday() == weekday)
               and (skip_through is None or day > skip_through)):
             started = True
-            contract, reason = choose(chains[day], day, weekday, spot, basis, target,
-                                      cash, shares, fee, min_otm, rule,
-                                      known_rates.at[day] if known_rates is not None else 0.0)
+            if select_trade is not None:
+                contract, reason, skip_through = select_trade(day, weekday, basis, cash, shares, fee)
+            else:
+                contract, reason = choose(chains[day], day, weekday, spot, basis, target,
+                                          cash, shares, fee, min_otm, rule,
+                                          known_rates.at[day] if known_rates is not None else 0.0)
             if contract:
                 premium = contract["bid"] * MULTIPLIER * contract["contracts"]
                 cash += premium
@@ -165,7 +171,7 @@ def run_wheel(prices, chains, weekday, initial, target, fee, rates, borrowing,
                                "spot": spot, "cash_after": cash, "shares_after": shares})
             else:
                 # A failed put screen skips this cycle. Retry uncovered shares daily.
-                if not shares and rule in ("hybrid", "delta"):
+                if select_trade is None and not shares and rule in ("hybrid", "delta"):
                     expiries = chains[day].index.get_level_values("expiration")
                     skip_through = min(expiries[expiries.day_of_week == weekday], default=day)
                 events.append({"date": day, "event": "skipped", "reason": reason,
@@ -176,6 +182,8 @@ def run_wheel(prices, chains, weekday, initial, target, fee, rates, borrowing,
         if contract and realized_only:
             # Offset the premium received in cash until the short option settles.
             liability = contract["bid"] * MULTIPLIER * contract["contracts"]
+        elif contract and mark_trade is not None:
+            liability = mark_trade(day, contract) * MULTIPLIER * contract["contracts"]
         elif contract:
             key = (contract["expiration"], contract["right"], contract["strike"])
             quote = chains[day].loc[key]

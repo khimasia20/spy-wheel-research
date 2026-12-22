@@ -2,9 +2,11 @@
 # research sources, documentation and tests at the top level.
 /*
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/*.py
 !/requirements-data.txt
+!/requirements-ml.txt
 !/start_theta_terminal.ps1
 !/tests/
 !/docs/
@@ -25,6 +27,7 @@ data/
 *.key
 *.parquet
 *.csv
+!/docs/results/*.csv
 *.csv.gz
 *.xlsx
 *.log
